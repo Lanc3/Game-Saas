@@ -14,11 +14,292 @@ generator client {
   binaryTargets = "native"
 }
 
-// Define your own datamodels here and run `yarn redwood prisma migrate dev`
-// to create migrations for them and apply to your dev DB.
-// TODO: Please remove the following example:
-model UserExample {
-  id    Int     @id @default(autoincrement())
-  email String  @unique
-  name  String?
+model User {
+  id               Int         @id @default(autoincrement())
+  email            String      @unique
+  hashedPassword   String?
+  salt             String?
+  resetToken       String?
+  resetTokenExpiresAt DateTime?
+  roles            String      @default("player")
+  displayName      String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  characters       Character[]
+  lobbyPlayers     LobbyPlayer[]
+}
+
+model GameLibrary {
+  id          Int       @id @default(autoincrement())
+  key         String    @unique
+  title       String
+  description String
+  schemaKey   String
+  enabled     Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  campaigns   Campaign[]
+}
+
+model Campaign {
+  id                 Int               @id @default(autoincrement())
+  campaignId         String            @unique
+  title              String
+  description        String
+  gameLibraryId      Int
+  canonicalJson      String
+  sourceDescriptor   String?
+  publishingStatus   String            @default("draft")
+  createdByUserId    Int?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  gameLibrary        GameLibrary       @relation(fields: [gameLibraryId], references: [id], onDelete: Cascade)
+  locations          CampaignLocation[]
+  travelPaths        TravelPath[]
+  dungeons           DungeonLayout[]
+  lobbies            Lobby[]
+  gameSessions       GameSession[]
+}
+
+model CampaignLocation {
+  id              Int       @id @default(autoincrement())
+  locationKey     String
+  campaignId      Int
+  name            String
+  description     String?
+  x               Int
+  y               Int
+  dungeonLayoutId Int?
+  metadata        String?
+  campaign        Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  dungeonLayout   DungeonLayout? @relation(fields: [dungeonLayoutId], references: [id], onDelete: SetNull)
+  pathsFrom       TravelPath[] @relation("path_from")
+  pathsTo         TravelPath[] @relation("path_to")
+
+  @@unique([campaignId, locationKey])
+}
+
+model TravelPath {
+  id          Int              @id @default(autoincrement())
+  campaignId  Int
+  fromNodeId  Int
+  toNodeId    Int
+  oneWay      Boolean          @default(false)
+  metadata    String?
+  campaign    Campaign         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  fromNode    CampaignLocation @relation("path_from", fields: [fromNodeId], references: [id], onDelete: Cascade)
+  toNode      CampaignLocation @relation("path_to", fields: [toNodeId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, fromNodeId, toNodeId])
+}
+
+model DungeonLayout {
+  id             Int         @id @default(autoincrement())
+  campaignId     Int
+  key            String
+  name           String
+  width          Int
+  height         Int
+  isIsometric    Boolean     @default(true)
+  gridJson       String
+  previewJson    String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  campaign       Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  entities       DungeonEntity[]
+  locationLinks  CampaignLocation[]
+
+  @@unique([campaignId, key])
+}
+
+model DungeonEntity {
+  id             Int          @id @default(autoincrement())
+  dungeonLayoutId Int
+  entityId       String
+  type           String
+  x              Int
+  y              Int
+  z              Int          @default(0)
+  data           String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  dungeonLayout  DungeonLayout @relation(fields: [dungeonLayoutId], references: [id], onDelete: Cascade)
+
+  @@unique([dungeonLayoutId, entityId])
+}
+
+model EnemyTemplate {
+  id             Int       @id @default(autoincrement())
+  templateKey    String    @unique
+  name           String
+  statBlockRef   String
+  challengeRating String
+  role           String
+  size           String?
+  creatureType   String?
+  alignment      String?
+  aiProfile      String
+  defaultSpawn   String
+  editorMeta     String?
+  enabled        Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Lobby {
+  id               Int          @id @default(autoincrement())
+  sessionCode      String       @unique
+  qrUrl            String?
+  campaignId       Int
+  createdByUserId  Int?
+  state            String       @default("LOBBY")
+  currentPhase     String       @default("LOBBY")
+  minPlayers       Int          @default(2)
+  maxPlayers       Int          @default(6)
+  startedAt        DateTime?
+  endedAt          DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  campaign         Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  players          LobbyPlayer[]
+  sessions         GameSession[]
+}
+
+model LobbyPlayer {
+  id           Int      @id @default(autoincrement())
+  lobbyId      Int
+  userId       Int?
+  playerName   String
+  ready        Boolean  @default(false)
+  characterId  Int?
+  gridX        Int?
+  gridY        Int?
+  initiative   Int?
+  turnOrder    Int?
+  hpCurrent    Int?
+  conditions   String?
+  joinedAt     DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  lobby        Lobby    @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  character    Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)
+
+  @@unique([lobbyId, playerName])
+}
+
+model Character {
+  id             Int      @id @default(autoincrement())
+  playerId       Int?
+  name           String
+  race           String
+  subrace        String?
+  class          String
+  level          Int      @default(1)
+  xp             Int      @default(0)
+  abilityScores  String
+  hpMax          Int
+  hpCurrent      Int
+  ac             Int
+  proficiencies  String
+  savingThrows   String
+  spells         String?
+  equipment      String
+  features       String
+  derivedStats   String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  player         User?    @relation(fields: [playerId], references: [id], onDelete: SetNull)
+  lobbyLinks     LobbyPlayer[]
+}
+
+model GameSession {
+  id               Int       @id @default(autoincrement())
+  sessionId        String    @unique
+  lobbyId          Int
+  campaignId       Int
+  state            String    @default("LOBBY")
+  roundNumber      Int       @default(0)
+  activeActorId    String?
+  phaseData        String?
+  initiativeOrder  String?
+  currentTurnIndex Int       @default(0)
+  activeDungeonId  Int?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  endedAt          DateTime?
+  lobby            Lobby     @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  campaign         Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  events           GameEvent[]
+  votes            MapVote[]
+  chatMessages     ChatMessage[]
+  sessionEnemies   SessionEnemy[]
+}
+
+model SessionEnemy {
+  id              Int         @id @default(autoincrement())
+  gameSessionId   Int
+  dungeonEntityId Int
+  entityId        String
+  name            String
+  hpCurrent       Int
+  hpMax           Int
+  ac              Int
+  attackBonus     Int         @default(2)
+  damageDice      String      @default("1d6")
+  damageBonus     Int         @default(0)
+  aiProfile       String      @default("aggressive")
+  gridX           Int
+  gridY           Int
+  isAlive         Boolean     @default(true)
+  challengeRating String      @default("1/4")
+  conditions      String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  session         GameSession @relation(fields: [gameSessionId], references: [id], onDelete: Cascade)
+
+  @@unique([gameSessionId, entityId])
+}
+
+model MapVote {
+  id             Int      @id @default(autoincrement())
+  gameSessionId  Int
+  roundNumber    Int
+  voterId        String
+  locationKey    String
+  createdAt      DateTime @default(now())
+  session        GameSession @relation(fields: [gameSessionId], references: [id], onDelete: Cascade)
+
+  @@unique([gameSessionId, roundNumber, voterId])
+}
+
+model GameEvent {
+  id              Int      @id @default(autoincrement())
+  timestamp       DateTime @default(now())
+  sessionId       String
+  seq             Int
+  type            String
+  actorId         String?
+  payload         String
+  rolls           String?
+  signature       String
+  broadcasted     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  gameSessionId   Int
+  session         GameSession @relation(fields: [gameSessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, seq])
+}
+
+model ChatMessage {
+  id              Int      @id @default(autoincrement())
+  gameSessionId   Int
+  senderType      String
+  senderId        String?
+  senderName      String
+  message         String
+  isPrivate       Boolean  @default(false)
+  recipientId     String?
+  createdAt       DateTime @default(now())
+  session         GameSession @relation(fields: [gameSessionId], references: [id], onDelete: Cascade)
 }

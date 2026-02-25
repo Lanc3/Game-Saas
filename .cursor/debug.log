@@ -1,0 +1,6 @@
+{"runId":"pre-fix","hypothesisId":"H3","location":"web/src/pages/LoginPage/LoginPage.tsx:37","message":"Login submit started","data":{"hasUsername":true,"usernameLength":5,"hasPassword":true},"timestamp":1771453997580}
+{"runId":"post-fix","hypothesisId":"H5","location":"web/src/pages/LoginPage/LoginPage.tsx:22","message":"LoginPage auth effect evaluated","data":{"isAuthenticated":false,"targetWhenTrue":"/admin"},"timestamp":1771453997588}
+{"runId":"post-fix-admin","hypothesisId":"H11","location":"api/src/services/lobbies/lobbies.ts:37","message":"createCampaignLobby role gate","data":{"currentUserId":1,"roles":"admin","campaignId":1},"timestamp":1771454017551}
+{"runId":"post-fix-admin","hypothesisId":"H11","location":"api/src/services/lobbies/lobbies.ts:37","message":"createCampaignLobby role gate","data":{"currentUserId":1,"roles":"admin","campaignId":1},"timestamp":1771454162261}
+{"runId":"post-fix-admin","hypothesisId":"H11","location":"api/src/services/lobbies/lobbies.ts:37","message":"createCampaignLobby role gate","data":{"currentUserId":1,"roles":"admin","campaignId":1},"timestamp":1771454187555}
+{"runId":"post-fix-admin","hypothesisId":"H11","location":"api/src/services/lobbies/lobbies.ts:37","message":"createCampaignLobby role gate","data":{"currentUserId":1,"roles":"admin","campaignId":1},"timestamp":1771454299131}
